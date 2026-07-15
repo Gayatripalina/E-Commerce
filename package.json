@@ -1,0 +1,8 @@
+{
+  "name": "e-commerce",
+  "version": "1.0.0",
+  "scripts": {
+    "install-backend": "cd backend && npm install",
+    "start": "cd backend && node server.js"
+  }
+}

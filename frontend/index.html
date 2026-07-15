@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ShopFilter</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f4f6f9;
+      color: #222;
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ── Sidebar ── */
+    #sidebar {
+      width: 260px;
+      min-width: 260px;
+      background: #fff;
+      border-right: 1px solid #e0e0e0;
+      padding: 24px 20px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    #sidebar h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 24px;
+      color: #1a1a2e;
+      letter-spacing: 0.5px;
+    }
+
+    .filter-section { margin-bottom: 28px; }
+
+    .filter-section h3 {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #888;
+      margin-bottom: 12px;
+    }
+
+    .filter-section label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+
+    .filter-section input[type="checkbox"],
+    .filter-section input[type="radio"] { accent-color: #4f46e5; cursor: pointer; }
+
+    /* Price slider */
+    .price-display {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #4f46e5;
+      margin-bottom: 10px;
+    }
+
+    .slider-wrap { position: relative; height: 20px; }
+
+    .slider-wrap input[type="range"] {
+      position: absolute;
+      width: 100%;
+      height: 4px;
+      background: transparent;
+      pointer-events: none;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .slider-wrap input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: #4f46e5;
+      pointer-events: all;
+      cursor: pointer;
+      border: 2px solid #fff;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    }
+
+    #slider-track {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      height: 4px;
+      width: 100%;
+      background: #e0e0e0;
+      border-radius: 4px;
+    }
+
+    #slider-range {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      height: 4px;
+      background: #4f46e5;
+      border-radius: 4px;
+    }
+
+    /* Star rating */
+    .star-label { font-size: 0.9rem; }
+    .stars { color: #f59e0b; letter-spacing: 1px; }
+
+    /* Reset button */
+    #reset-btn {
+      width: 100%;
+      padding: 9px;
+      background: #f1f0ff;
+      color: #4f46e5;
+      border: 1px solid #c7c3ff;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    #reset-btn:hover { background: #e0deff; }
+
+    /* ── Main ── */
+    #main {
+      flex: 1;
+      padding: 28px 32px;
+      overflow-y: auto;
+    }
+
+    #top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    #top-bar h1 { font-size: 1.4rem; font-weight: 700; color: #1a1a2e; }
+    #top-bar span { font-size: 0.85rem; color: #888; }
+
+    #sort-select {
+      padding: 8px 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      background: #fff;
+      cursor: pointer;
+      color: #333;
+    }
+
+    /* Grid */
+    #product-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 20px;
+    }
+
+    .product-card {
+      background: #fff;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .product-card:hover { transform: translateY(-4px); box-shadow: 0 6px 20px rgba(0,0,0,0.12); }
+
+    .product-card img { width: 100%; height: 160px; object-fit: cover; display: block; }
+
+    .card-body { padding: 14px; }
+    .card-body .name { font-size: 0.88rem; font-weight: 600; margin-bottom: 8px; line-height: 1.3; }
+    .card-meta { display: flex; justify-content: space-between; align-items: center; }
+    .card-meta .price { font-size: 1rem; font-weight: 700; color: #4f46e5; }
+    .card-meta .rating { font-size: 0.82rem; color: #f59e0b; font-weight: 600; }
+    .card-category { font-size: 0.72rem; color: #aaa; margin-top: 4px; }
+
+    /* Empty state */
+    #empty-state {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 80px 20px;
+      text-align: center;
+    }
+    #empty-state p { font-size: 1.1rem; color: #888; margin-bottom: 20px; }
+    #empty-reset-btn {
+      padding: 10px 24px;
+      background: #4f46e5;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #empty-reset-btn:hover { background: #4338ca; }
+
+    /* Loading */
+    #loading { text-align: center; padding: 60px; color: #aaa; font-size: 0.95rem; display: none; }
+  </style>
+</head>
+<body>
+
+<!-- ── Sidebar ── -->
+<aside id="sidebar">
+  <h2>🛍️ Filters</h2>
+
+  <div class="filter-section">
+    <h3>Category</h3>
+    <label><input type="checkbox" class="cat-cb" value="Electronics"> Electronics</label>
+    <label><input type="checkbox" class="cat-cb" value="Apparel"> Apparel</label>
+    <label><input type="checkbox" class="cat-cb" value="Footwear"> Footwear</label>
+  </div>
+
+  <div class="filter-section">
+    <h3>Price Range</h3>
+    <div class="price-display">
+      <span>$<span id="min-val">0</span></span>
+      <span>$<span id="max-val">500</span></span>
+    </div>
+    <div class="slider-wrap">
+      <div id="slider-track"></div>
+      <div id="slider-range"></div>
+      <input type="range" id="range-min" min="0" max="500" value="0" step="1">
+      <input type="range" id="range-max" min="0" max="500" value="500" step="1">
+    </div>
+  </div>
+
+  <div class="filter-section">
+    <h3>Min Star Rating</h3>
+    <label><input type="radio" name="rating" value=""> Any</label>
+    <label><input type="radio" name="rating" value="1"> <span class="stars">★</span> 1+</label>
+    <label><input type="radio" name="rating" value="2"> <span class="stars">★★</span> 2+</label>
+    <label><input type="radio" name="rating" value="3"> <span class="stars">★★★</span> 3+</label>
+    <label><input type="radio" name="rating" value="4"> <span class="stars">★★★★</span> 4+</label>
+    <label><input type="radio" name="rating" value="5"> <span class="stars">★★★★★</span> 5</label>
+  </div>
+
+  <button id="reset-btn">↺ Reset Filters</button>
+</aside>
+
+<!-- ── Main ── -->
+<main id="main">
+  <div id="top-bar">
+    <div>
+      <h1>Product Catalog</h1>
+      <span id="result-count"></span>
+    </div>
+    <select id="sort-select">
+      <option value="">Sort By: Default</option>
+      <option value="price_asc">Price: Low to High</option>
+      <option value="price_desc">Price: High to Low</option>
+      <option value="rating_desc">Top Rated First</option>
+    </select>
+  </div>
+
+  <div id="loading">Loading products…</div>
+  <div id="product-grid"></div>
+  <div id="empty-state">
+    <p>No items match your criteria.</p>
+    <button id="empty-reset-btn">Reset Filters</button>
+  </div>
+</main>
+
+<script>
+  const API = "http://localhost:5000";
+
+  const grid       = document.getElementById("product-grid");
+  const emptyState = document.getElementById("empty-state");
+  const loading    = document.getElementById("loading");
+  const countEl    = document.getElementById("result-count");
+  const sortSel    = document.getElementById("sort-select");
+  const rangeMin   = document.getElementById("range-min");
+  const rangeMax   = document.getElementById("range-max");
+  const minVal     = document.getElementById("min-val");
+  const maxVal     = document.getElementById("max-val");
+  const sliderRange = document.getElementById("slider-range");
+
+  // ── Slider logic ──
+  function updateSliderUI() {
+    const min = parseInt(rangeMin.value);
+    const max = parseInt(rangeMax.value);
+    const total = parseInt(rangeMin.max);
+    minVal.textContent = min;
+    maxVal.textContent = max;
+    sliderRange.style.left  = (min / total * 100) + "%";
+    sliderRange.style.width = ((max - min) / total * 100) + "%";
+  }
+
+  rangeMin.addEventListener("input", () => {
+    if (parseInt(rangeMin.value) > parseInt(rangeMax.value) - 10)
+      rangeMin.value = parseInt(rangeMax.value) - 10;
+    updateSliderUI();
+    fetchProducts();
+  });
+
+  rangeMax.addEventListener("input", () => {
+    if (parseInt(rangeMax.value) < parseInt(rangeMin.value) + 10)
+      rangeMax.value = parseInt(rangeMin.value) + 10;
+    updateSliderUI();
+    fetchProducts();
+  });
+
+  // ── Init slider bounds from API ──
+  async function initSlider() {
+    const res = await fetch(`${API}/api/price-range`);
+    const { min, max } = await res.json();
+    rangeMin.min = min; rangeMin.max = max; rangeMin.value = min;
+    rangeMax.min = min; rangeMax.max = max; rangeMax.value = max;
+    updateSliderUI();
+  }
+
+  // ── Collect filter state ──
+  function getFilters() {
+    const categories = [...document.querySelectorAll(".cat-cb:checked")].map(c => c.value);
+    const minPrice   = rangeMin.value;
+    const maxPrice   = rangeMax.value;
+    const ratingEl   = document.querySelector('input[name="rating"]:checked');
+    const minRating  = ratingEl ? ratingEl.value : "";
+    const sort       = sortSel.value;
+    return { categories, minPrice, maxPrice, minRating, sort };
+  }
+
+  // ── Fetch & render ──
+  async function fetchProducts() {
+    const { categories, minPrice, maxPrice, minRating, sort } = getFilters();
+    const params = new URLSearchParams();
+    if (categories.length) params.set("categories", categories.join(","));
+    params.set("minPrice", minPrice);
+    params.set("maxPrice", maxPrice);
+    if (minRating) params.set("minRating", minRating);
+    if (sort) params.set("sort", sort);
+
+    loading.style.display = "block";
+    grid.innerHTML = "";
+    emptyState.style.display = "none";
+
+    const res = await fetch(`${API}/api/products?${params}`);
+    const products = await res.json();
+
+    loading.style.display = "none";
+    countEl.textContent = `${products.length} product${products.length !== 1 ? "s" : ""} found`;
+
+    if (products.length === 0) {
+      emptyState.style.display = "flex";
+      return;
+    }
+
+    grid.innerHTML = products.map(p => `
+      <div class="product-card">
+        <img src="${p.image}" alt="${p.name}" loading="lazy">
+        <div class="card-body">
+          <div class="name">${p.name}</div>
+          <div class="card-meta">
+            <span class="price">$${p.price}</span>
+            <span class="rating">★ ${p.rating.toFixed(1)}</span>
+          </div>
+          <div class="card-category">${p.category}</div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  // ── Reset ──
+  function resetFilters() {
+    document.querySelectorAll(".cat-cb").forEach(c => c.checked = false);
+    document.querySelector('input[name="rating"][value=""]').checked = true;
+    rangeMin.value = rangeMin.min;
+    rangeMax.value = rangeMax.max;
+    sortSel.value = "";
+    updateSliderUI();
+    fetchProducts();
+  }
+
+  // ── Event listeners ──
+  document.querySelectorAll(".cat-cb").forEach(c => c.addEventListener("change", fetchProducts));
+  document.querySelectorAll('input[name="rating"]').forEach(r => r.addEventListener("change", fetchProducts));
+  sortSel.addEventListener("change", fetchProducts);
+  document.getElementById("reset-btn").addEventListener("click", resetFilters);
+  document.getElementById("empty-reset-btn").addEventListener("click", resetFilters);
+
+  // ── Boot ──
+  (async () => {
+    await initSlider();
+    document.querySelector('input[name="rating"][value=""]').checked = true;
+    fetchProducts();
+  })();
+</script>
+</body>
+</html>
